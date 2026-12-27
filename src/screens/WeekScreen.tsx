@@ -89,7 +89,10 @@ export function WeekScreen() {
 
       <p className="total">
         <strong>{formatKm(sum(counted, "distance"))} km</strong> · {formatTime(sum(counted, "duration"))}
-        {monday !== mondayOf(today()) && <button onClick={() => showWeek(today())}>This week</button>}
+        <span>
+          {monday !== mondayOf(today()) && <button onClick={() => showWeek(today())}>This week</button>}
+          <button onClick={() => navigate("/backup")}>Backup</button>
+        </span>
       </p>
 
       {error && <p className="message">{error}</p>}

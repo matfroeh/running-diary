@@ -86,3 +86,6 @@ export const updateRun = (db: Database, id: string, edit: RunEdit) =>
 
 export const deleteRun = (db: Database, id: string) =>
   db.transaction([{ sql: "DELETE FROM runs WHERE id = ?", params: [id] }]);
+
+export const countRuns = async (db: Database) =>
+  (await db.query<{ count: number }>("SELECT count(*) AS count FROM runs"))[0].count;

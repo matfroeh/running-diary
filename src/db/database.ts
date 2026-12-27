@@ -18,6 +18,7 @@ export const tauriDatabase: Database = {
 
 // Never change a published migration, add a new one at the end
 const migrations = [initialTables];
+export const LATEST_VERSION = migrations.length;
 
 /** Brings the tables up to date. SQLite remembers the version in user_version. */
 export async function migrate(db: Database) {

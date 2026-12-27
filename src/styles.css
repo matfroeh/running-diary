@@ -28,7 +28,7 @@ header button[aria-label] { font-size: 1.8rem; line-height: 1; }
 .days div { display: grid; }
 .days .today small { color: var(--accent); font-weight: 700; }
 .total { display: flex; align-items: center; gap: 6px; min-height: 48px; }
-.total button { margin-left: auto; }
+.total span { margin-left: auto; }
 .message { margin: 0 0 12px; padding: 12px; background: var(--surface); border-left: 4px solid var(--accent); white-space: pre-line; overflow-wrap: anywhere; }
 .empty { padding: 32px 0; text-align: center; }
 
@@ -60,3 +60,9 @@ form input, form select, form textarea { width: 100%; min-height: 48px; padding:
 .effort button { padding: 0; background: var(--surface); border-radius: 8px; color: var(--text); }
 .effort button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .delete { margin-top: 24px; width: 100%; color: light-dark(#b3261e, #ff9a92); }
+
+.block { margin-top: 24px; padding: 16px; background: var(--surface); border-radius: 12px; }
+.block h2 { padding: 0 0 4px; }
+.block button { width: 100%; margin-top: 12px; border: 1px solid var(--accent); border-radius: 8px; font-weight: 600; }
+.block .primary { background: var(--accent); color: var(--on-accent); }
+.block button:disabled { opacity: 0.5; }

@@ -1,6 +1,9 @@
 //! Thin access to the SQLite file. Tables and queries live in TypeScript (src/db).
 
-use std::{path::Path, sync::Mutex};
+use std::{
+    path::Path,
+    sync::{Mutex, MutexGuard},
+};
 
 use rusqlite::{params_from_iter, types::ValueRef, Connection};
 use serde::Deserialize;
@@ -8,6 +11,12 @@ use serde_json::{Map, Value};
 use tauri::State;
 
 pub struct Db(Mutex<Connection>);
+
+impl Db {
+    pub fn lock(&self) -> Result<MutexGuard<'_, Connection>, String> {
+        self.0.lock().map_err(|e| e.to_string())
+    }
+}
 
 #[derive(Deserialize)]
 pub struct Statement {
@@ -26,14 +35,14 @@ pub fn open(path: &Path) -> rusqlite::Result<Db> {
 /// Reads rows as a list of { column: value } objects.
 #[tauri::command(async)]
 pub fn db_query(db: State<Db>, sql: String, params: Vec<Value>) -> Result<Vec<Value>, String> {
-    let connection = db.0.lock().map_err(|e| e.to_string())?;
+    let connection = db.lock()?;
     query(&connection, &sql, &params).map_err(|e| e.to_string())
 }
 
 /// Runs all statements, or none of them if one fails.
 #[tauri::command(async)]
 pub fn db_transaction(db: State<Db>, statements: Vec<Statement>) -> Result<(), String> {
-    let mut connection = db.0.lock().map_err(|e| e.to_string())?;
+    let mut connection = db.lock()?;
     transaction(&mut connection, &statements).map_err(|e| e.to_string())
 }
 
