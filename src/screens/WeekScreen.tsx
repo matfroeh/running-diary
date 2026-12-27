@@ -1,6 +1,9 @@
-import { useRef, useState, type ChangeEvent, type TouchEvent } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useEffect, useRef, useState, type ChangeEvent, type TouchEvent } from "react";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { RunCard } from "../components/RunCard";
+import { tauriHttp } from "../coros/http";
+import { getLogin } from "../coros/login";
+import { syncCoros } from "../coros/sync";
 import { tauriDatabase as db } from "../db/database";
 import { listRuns } from "../db/runs";
 import { addDays, formatDay, formatPeriod, mondayOf, today } from "../lib/dates";
@@ -32,6 +35,27 @@ export function WeekScreen() {
     swipeStart.current = null;
     if (Math.abs(x) > SWIPE_DISTANCE && Math.abs(x) > 2 * Math.abs(y)) showWeek(addDays(monday, x < 0 ? 7 : -7));
   };
+
+  const handleSync = async () => {
+    setIsAdding(false);
+    if (!getLogin()) return navigate("/coros");
+    setMessage("Getting runs from COROS…");
+    try {
+      showResult(await syncCoros(db, tauriHttp));
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  // Other screens can open this one with a message or start the sync
+  const { state } = useLocation();
+  useEffect(() => {
+    if (!state) return;
+    navigate(".", { replace: true, state: null }); // only once
+    if (state.message) setMessage(state.message);
+    if (state.sync) handleSync();
+    reload();
+  }, [state]);
 
   const showResult = ({ message, runId, day }: ImportSummary) => {
     if (runId) return navigate(`/run/${runId}`);
@@ -93,6 +117,7 @@ export function WeekScreen() {
               {/* Without "accept", because Android does not know FIT files and would grey them out */}
               <input type="file" multiple onChange={handleFiles} />
             </label>
+            <button onClick={handleSync}>Get from COROS</button>
             <button onClick={() => navigate(`/run/new?date=${newRunDay}`)}>Enter by hand</button>
             <button onClick={() => setIsAdding(false)}>Cancel</button>
           </div>

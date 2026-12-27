@@ -1,9 +1,10 @@
-import { createHashRouter, Navigate, NavLink, Outlet, RouterProvider, ScrollRestoration } from "react-router";
+import { createHashRouter, Navigate, NavLink, Outlet, RouterProvider, ScrollRestoration, useLocation } from "react-router";
 import { mondayOf, today } from "./lib/dates";
 import { BackupScreen } from "./screens/BackupScreen";
 import { BlockFormScreen } from "./screens/BlockFormScreen";
 import { BlockScreen } from "./screens/BlockScreen";
 import { BlocksScreen } from "./screens/BlocksScreen";
+import { CorosScreen } from "./screens/CorosScreen";
 import { EquipmentFormScreen } from "./screens/EquipmentFormScreen";
 import { EquipmentScreen } from "./screens/EquipmentScreen";
 import { MoreScreen } from "./screens/MoreScreen";
@@ -13,8 +14,9 @@ import { RunScreen } from "./screens/RunScreen";
 import { WeekScreen } from "./screens/WeekScreen";
 import { WorkoutTypeFormScreen } from "./screens/WorkoutTypeFormScreen";
 import { WorkoutTypesScreen } from "./screens/WorkoutTypesScreen";
+import { useSharedFiles } from "./useSharedFiles";
 
-const CurrentWeek = () => <Navigate to={`/week/${mondayOf(today())}`} replace />;
+const CurrentWeek = () => <Navigate to={`/week/${mondayOf(today())}`} state={useLocation().state} replace />;
 
 /** The main screens with the bar at the bottom. All others only have a back button. */
 const Tabs = () => (
@@ -29,12 +31,15 @@ const Tabs = () => (
   </>
 );
 
-const Root = () => (
-  <>
-    <Outlet />
-    <ScrollRestoration />
-  </>
-);
+function Root() {
+  useSharedFiles();
+  return (
+    <>
+      <Outlet />
+      <ScrollRestoration />
+    </>
+  );
+}
 
 // Screens have addresses, so that the back button of the phone works
 const router = createHashRouter([
@@ -63,6 +68,7 @@ const router = createHashRouter([
       { path: "/types", element: <WorkoutTypesScreen /> },
       { path: "/types/new", element: <WorkoutTypeFormScreen /> },
       { path: "/types/:id", element: <WorkoutTypeFormScreen /> },
+      { path: "/coros", element: <CorosScreen /> },
       { path: "/backup", element: <BackupScreen /> },
       { path: "*", element: <CurrentWeek /> },
     ],

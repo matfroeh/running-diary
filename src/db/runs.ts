@@ -146,3 +146,16 @@ export const deleteRun = (db: Database, id: string) =>
 
 export const countRuns = async (db: Database) =>
   (await db.query<{ count: number }>("SELECT count(*) AS count FROM runs"))[0].count;
+
+export const getLastDay = async (db: Database) =>
+  (await db.query<{ day: string | null }>("SELECT max(local_date) AS day FROM runs"))[0].day;
+
+/** The run that started at this moment, with the number of its laps. */
+export const findRunByStart = async (db: Database, startedAt: string): Promise<{ id: string; laps: number } | undefined> =>
+  (
+    await db.query<{ id: string; laps: number }>(
+      `SELECT id, (SELECT count(*) FROM laps WHERE run_id = runs.id) AS laps
+       FROM runs WHERE abs(unixepoch(started_at) - unixepoch(?)) <= ?`,
+      [startedAt, SAME_RUN_SECONDS],
+    )
+  )[0];

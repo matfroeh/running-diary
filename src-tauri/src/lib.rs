@@ -1,5 +1,7 @@
 mod backup;
+mod coros;
 mod db;
+mod shared;
 
 use tauri::Manager;
 
@@ -8,6 +10,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(coros::Login::default())
         .setup(|app| {
             // Private app folder: /data/data/dev.runningdiary on Android, ~/.local/share/dev.runningdiary on Linux
             let dir = app.path().app_data_dir()?;
@@ -21,6 +25,12 @@ pub fn run() {
             backup::backup_save,
             backup::backup_choose,
             backup::backup_restore,
+            coros::coros_http,
+            coros::coros_login_listen,
+            coros::coros_login_open,
+            coros::coros_login_wait,
+            coros::coros_login_cancel,
+            shared::take_shared_files,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

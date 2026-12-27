@@ -2,7 +2,12 @@
 
 A running diary with a database that stays on your device. Built with [Tauri 2](https://tauri.app), React and SQLite, for Android and desktop.
 
-**Prototype:** import FIT and GPX files, see a week with its notes, see a run with its intervals, edit title, type, effort and notes, save and restore a backup.
+- **Week:** all runs with the first line of their notes, tap to read the rest
+- **Run:** totals and the intervals recorded by the watch, without breaks
+- **Blocks:** training blocks with a bar per week, or all their notes in one list
+- **Overview:** totals, averages and a chart for any period or block
+- **Adding runs:** from COROS, by sharing a file with the app, by choosing FIT or GPX files, or by hand
+- **More:** equipment, your own workout types, backup and restore
 
 ## Commands
 
@@ -22,10 +27,14 @@ You need Node.js 24, Rust with the Android targets, Java 21 and the Android SDK 
 
 | Folder | Content |
 | --- | --- |
-| `src/screens/` | One file per screen: week, run, edit run |
+| `src/screens/` | One file per screen |
+| `src/components/` | Parts used by several screens |
 | `src/lib/` | Import, intervals, dates and formatting, without React |
 | `src/db/` | All queries, and the tables in `migrations/` |
+| `src/coros/` | Login, list of runs and download from COROS |
 | `src-tauri/src/db.rs` | Passes queries on to the SQLite file |
+| `src-tauri/src/coros.rs` | Requests to COROS and the way back from its login page |
+| `src-tauri/src/shared.rs` | Files shared by other apps, received in `MainActivity.kt` |
 | `src-tauri/src/backup.rs` | Saves and restores the database as one file |
 | `tools/` | Converts the database of the old webapp into a backup file: `npm run convert -- <old.db> <new file>` |
 | `test/` | Tests for `src/lib` and `src/db` |
@@ -37,3 +46,6 @@ You need Node.js 24, Rust with the Android targets, Java 21 and the Android SDK 
 - Every import ends in `importFile()` and `addRun()`. A run that starts within a minute of an existing one is not added again. A FIT file only adds missing laps to it, so notes are never overwritten.
 - To change the tables, add a new file to `src/db/migrations/` and to the list in `database.ts`.
 - A backup is a normal SQLite file. Restoring checks it first and then replaces everything in one step. Backups from older versions of the app are brought up to date, newer ones are refused.
+- All totals and averages come from `getStats()`. Days after today do not count, and averages are weighted by running time.
+- A run belongs to the block saved with it, as blocks can overlap. New runs get the block of their day.
+- The COROS login is stored outside of the database, so it is not part of backups. The app only calls two reading functions of COROS. COROS allows 50 file downloads per day.
