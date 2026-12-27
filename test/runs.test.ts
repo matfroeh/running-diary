@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from "vitest";
 import { migrate, type Database } from "../src/db/database";
+import equipmentOfOldRuns from "../src/db/migrations/003_equipment_of_old_runs.sql?raw";
 import { deleteBlock, findBlock, getBlock, listBlocks, saveBlock } from "../src/db/blocks";
 import { deleteEquipment, getEquipment, listEquipment, saveEquipment } from "../src/db/equipment";
 import { addRun, deleteRun, getRun, listLaps, listRuns, listRunsOfBlock, saveRun, type RunEdit } from "../src/db/runs";
@@ -127,6 +128,24 @@ test("equipment totals follow the runs", async () => {
   await saveRun(db, runId, { ...edit, equipmentId: id });
   await deleteEquipment(db, id);
   expect(await getRun(db, runId)).toMatchObject({ equipment: null });
+});
+
+test("runs of a renamed shoe go back to it", async () => {
+  const shoe = { type: "", brand: "", model: "", description: "", isRetired: 0 as const };
+  await saveEquipment(db, null, { ...shoe, name: "Old", inUseSince: "2026-01-01", baseDistance: 10000.5 });
+  await saveEquipment(db, null, { ...shoe, name: "New", inUseSince: "2026-03-10", baseDistance: -10000.5 });
+  await saveEquipment(db, null, { ...shoe, name: "Other", inUseSince: "2026-03-10", baseDistance: 7000 });
+  const id = async (name: string) => (await listEquipment(db)).find((item) => item.name === name)!.id;
+  const before = await saveRun(db, null, { ...edit, equipmentId: await id("New") });
+  const after = await saveRun(db, null, { ...edit, localDate: "2026-03-10", equipmentId: await id("New") });
+
+  await db.transaction([{ sql: equipmentOfOldRuns }]);
+  await db.transaction([{ sql: equipmentOfOldRuns }]); // changes nothing more
+  expect((await getRun(db, before))!.equipment).toBe("Old");
+  expect((await getRun(db, after))!.equipment).toBe("New");
+  expect(await getEquipment(db, await id("Old"))).toMatchObject({ baseDistance: 0, distance: 10000.5, runs: 1 });
+  expect(await getEquipment(db, await id("New"))).toMatchObject({ baseDistance: 0, distance: 10000.5, runs: 1 });
+  expect(await getEquipment(db, await id("Other"))).toMatchObject({ baseDistance: 7000, runs: 0 });
 });
 
 test("workout types can be added, renamed and merged", async () => {

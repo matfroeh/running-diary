@@ -30,7 +30,11 @@ pub struct Contents {
 /// Asks where to save the backup. Returns false if the user cancels.
 #[tauri::command(async)]
 pub fn backup_save(app: AppHandle, db: State<Db>, file_name: String) -> Result<bool> {
-    let Some(target) = app.dialog().file().set_file_name(file_name).blocking_save_file() else {
+    // Android needs exactly one type here: without one, the plugin sends an empty list, which matches no storage
+    // location, and the user cannot leave the folder "Downloads"
+    let file_type = if cfg!(target_os = "android") { "application/octet-stream" } else { "db" };
+    let dialog = app.dialog().file().set_file_name(file_name).add_filter("Backup", &[file_type]);
+    let Some(target) = dialog.blocking_save_file() else {
         return Ok(false);
     };
     let copy = temporary_file(&app, "backup.db")?;

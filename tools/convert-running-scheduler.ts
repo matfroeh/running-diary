@@ -61,6 +61,7 @@ export function convert(source: string, target: string, userName?: string) {
       WHERE run_id IN (SELECT id FROM old.runs WHERE user_id = :user)`);
 
     const summary = verify(db, user);
+    db.exec(readFileSync(new URL("003_equipment_of_old_runs.sql", migrations), "utf8")); // after comparing, as it corrects data
     db.exec("COMMIT");
     db.exec("DETACH old");
     return summary;

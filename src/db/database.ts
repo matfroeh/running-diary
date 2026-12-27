@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import runs from "./migrations/001_runs.sql?raw";
 import blocksAndEquipment from "./migrations/002_blocks_and_equipment.sql?raw";
+import equipmentOfOldRuns from "./migrations/003_equipment_of_old_runs.sql?raw";
 
 export type Param = string | number | null;
 export type Statement = { sql: string; params?: Param[] };
@@ -18,7 +19,7 @@ export const tauriDatabase: Database = {
 };
 
 // Never change a published migration, add a new one at the end
-const migrations = [runs, blocksAndEquipment];
+const migrations = [runs, blocksAndEquipment, equipmentOfOldRuns];
 export const LATEST_VERSION = migrations.length;
 
 /** Brings the tables up to date. SQLite remembers the version in user_version. */
