@@ -2,9 +2,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { addDays, mondayOf } from "../src/lib/dates";
-import { formatPace, formatTime } from "../src/lib/format";
+import { formatPace, formatTime, parseKm, parseTime } from "../src/lib/format";
 import { importFile } from "../src/lib/importFile";
 import { getIntervals } from "../src/lib/intervals";
+import { getPeriods, getStats } from "../src/lib/stats";
 
 const bytes = (data: string | Uint8Array) =>
   new Uint8Array(typeof data === "string" ? new TextEncoder().encode(data) : data).buffer as ArrayBuffer;
@@ -21,6 +22,46 @@ test("rounds times without showing 60 seconds", () => {
   expect(formatTime(299.7)).toBe("5:00");
   expect(formatPace(1000, 299.7)).toBe("5:00");
   expect(formatPace(0, 10)).toBe("–");
+});
+
+test("reads typed times and distances", () => {
+  expect(["1:02:39", "45:00", "45", " 5:07 "].map(parseTime)).toEqual([3759, 2700, 2700, 307]);
+  expect(["", "abc", "1:75", "1:2:3:4", "-5"].map(parseTime)).toEqual([null, null, null, null, null]);
+  expect(["10.5", "10,5", "8"].map(parseKm)).toEqual([10500, 10500, 8000]);
+  expect(["", "ten", "1.2.3"].map(parseKm)).toEqual([null, null, null]);
+});
+
+const statsRun = (localDate: string, km: number, minutes: number, heartRate: number | null = null, countsInStats: 0 | 1 = 1) =>
+  ({ localDate, distance: km * 1000, duration: minutes * 60, heartRate, effort: null, countsInStats });
+
+test("weekly average only counts the days up to today", () => {
+  const runs = [statsRun("2026-03-02", 30, 150), statsRun("2026-03-14", 30, 150)];
+  // A block of 8 weeks, of which 2 are over
+  expect(getStats(runs, "2026-03-02", "2026-04-26", "2026-03-15")).toMatchObject({ weeks: 2, weeklyDistance: 30000 });
+  expect(getStats(runs, "2026-03-02", "2026-03-29", "2026-12-01").weeklyDistance).toBe(15000);
+  expect(getStats(runs, "2026-03-02", "2026-04-26", "2026-03-04").weeklyDistance).toBeNull();
+  expect(getStats([], "2027-01-01", "2027-02-01", "2026-03-04")).toMatchObject({ weeks: 0, weeklyDistance: null, pace: null });
+});
+
+test("averages are weighted by running time", () => {
+  const runs = [
+    statsRun("2026-03-02", 20, 120, 140), statsRun("2026-03-03", 5, 20, 170), statsRun("2026-03-04", 5, 30),
+    statsRun("2026-03-05", 0, 60, 90, 0), // cross training
+  ];
+  const stats = getStats(runs, "2026-03-02", "2026-03-08", "2026-03-08");
+  expect(stats.heartRate).toBeCloseTo((140 * 120 + 170 * 20) / 140);
+  expect(stats.pace).toBeCloseTo((170 * 60) / 30);
+  expect(stats).toMatchObject({ runs: 3, longest: 20000, effort: null });
+});
+
+test("divides a period into weeks or months without gaps", () => {
+  expect(getPeriods("2026-03-04", "2026-03-17").periods).toEqual([
+    { from: "2026-03-04", to: "2026-03-08" }, { from: "2026-03-09", to: "2026-03-15" }, { from: "2026-03-16", to: "2026-03-17" },
+  ]);
+  const { isWeekly, periods } = getPeriods("2025-11-15", "2026-11-14");
+  expect(isWeekly).toBe(false);
+  expect(periods).toHaveLength(13);
+  expect(periods[3]).toEqual({ from: "2026-02-01", to: "2026-02-28" });
 });
 
 test("leaves out breaks", () => {

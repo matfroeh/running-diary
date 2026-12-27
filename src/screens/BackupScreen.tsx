@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Header } from "../components/Header";
 import { chooseBackup, getLastBackup, restoreBackup, saveBackup, type BackupContents } from "../db/backup";
 import { tauriDatabase as db } from "../db/database";
 import { countRuns } from "../db/runs";
@@ -10,7 +10,6 @@ const date = (day: string) => formatDay(day, { day: "numeric", month: "long", ye
 const runs = (count: number) => `${count} ${count === 1 ? "run" : "runs"}`;
 
 export function BackupScreen() {
-  const navigate = useNavigate();
   const { data: count, reload } = useData("count", () => countRuns(db));
   const [chosen, setChosen] = useState<BackupContents | null>(null);
   const [message, setMessage] = useState("");
@@ -48,11 +47,7 @@ export function BackupScreen() {
 
   return (
     <main>
-      <header>
-        <button aria-label="Back" onClick={() => navigate(-1)}>‹</button>
-        <h1>Backup</h1>
-        <button disabled></button>
-      </header>
+      <Header title="Backup" />
       {message && <p className="message">{message}</p>}
 
       <section className="block">

@@ -1,4 +1,6 @@
 import { useNavigate, useParams } from "react-router";
+import { Header } from "../components/Header";
+import { Facts, type Fact } from "../components/StatsGrid";
 import { tauriDatabase as db } from "../db/database";
 import { getRun, listLaps } from "../db/runs";
 import { formatDay } from "../lib/dates";
@@ -18,7 +20,7 @@ export function RunScreen() {
 
   const intervals = getIntervals(laps);
   const stops = laps.length - intervals.length;
-  const facts = [
+  const facts: Fact[] = [
     ["Distance", run.distance > 0 && `${formatKm(run.distance, 2)} km`],
     ["Time", run.duration > 0 && formatTime(run.duration)],
     ["Pace", run.distance > 0 && run.duration > 0 && `${formatPace(run.distance, run.duration)} /km`],
@@ -27,28 +29,20 @@ export function RunScreen() {
     ["Ascent", run.ascent !== null && `${Math.round(run.ascent)} m`],
     ["With breaks", run.totalTime > run.duration && formatTime(run.totalTime)],
     ["Effort", run.effort && `${run.effort} / 10`],
-  ].filter(([, value]) => value);
+    ["Equipment", run.equipment],
+  ];
 
   return (
     <main>
-      <header>
-        <button aria-label="Back" onClick={() => navigate(-1)}>‹</button>
-        <h1>{run.title || run.workoutType || "Run"}</h1>
+      <Header title={run.title || run.workoutType || "Run"}>
         <button onClick={() => navigate(`/run/${id}/edit`)}>Edit</button>
-      </header>
+      </Header>
       <p className="subtitle">
         {formatDay(run.localDate, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
         {run.title && run.workoutType && ` · ${run.workoutType}`}
       </p>
 
-      {facts.length > 0 && <dl>
-        {facts.map(([name, value]) => (
-          <div key={name as string}>
-            <dt>{name}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>}
+      <Facts facts={facts} />
 
       {run.notes && <p className="notes">{run.notes}</p>}
 

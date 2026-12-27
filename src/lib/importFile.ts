@@ -15,6 +15,8 @@ export type ImportedRun = {
   cadence: number | null;
   ascent: number | null;
   laps: Lap[];
+  /** Files contain no title, but COROS knows it. */
+  title?: string;
 };
 
 /** Recognises the format by the content, as Android does not always pass on the file name. */
