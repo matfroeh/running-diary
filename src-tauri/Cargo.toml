@@ -1,6 +1,6 @@
 [package]
 name = "running-diary"
-version = "0.1.0"
+version = "1.0.0"
 description = "Running diary with a local database"
 edition = "2024"
 

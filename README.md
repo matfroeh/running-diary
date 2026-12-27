@@ -21,6 +21,18 @@ npm run tauri android build -- --debug --apk --target aarch64   # APK for the ph
 
 The APK is written to `src-tauri/gen/android/app/build/outputs/apk/universal/debug/`. Install it with `adb install -r <file>`; `-r` keeps the data.
 
+### Release version
+
+Much smaller and faster than the debug version:
+
+```bash
+npm run tauri android build -- --apk --target aarch64
+tools/sign-release.sh            # creates the signing key the first time, writes running-diary.apk
+adb install -r running-diary.apk
+```
+
+Android only accepts updates signed with the same key, so keep `~/.android/running-diary.jks` and its password safe. Debug and release versions have different keys: to switch, save a backup, uninstall the app, install the other version and restore the backup.
+
 You need Node.js 24, Rust with the Android targets, Java 21 and the Android SDK with NDK, see the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
 
 ## How it is built
