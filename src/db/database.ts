@@ -1,0 +1,31 @@
+import { invoke } from "@tauri-apps/api/core";
+import initialTables from "./migrations/001_runs.sql?raw";
+
+export type Param = string | number | null;
+export type Statement = { sql: string; params?: Param[] };
+
+/** The app talks to SQLite through this interface; tests use a database in memory. */
+export interface Database {
+  query<Row>(sql: string, params?: Param[]): Promise<Row[]>;
+  /** Runs all statements, or none of them if one fails. */
+  transaction(statements: Statement[]): Promise<void>;
+}
+
+export const tauriDatabase: Database = {
+  query: (sql, params = []) => invoke("db_query", { sql, params }),
+  transaction: (statements) => invoke("db_transaction", { statements }),
+};
+
+// Never change a published migration, add a new one at the end
+const migrations = [initialTables];
+
+/** Brings the tables up to date. SQLite remembers the version in user_version. */
+export async function migrate(db: Database) {
+  const [{ user_version }] = await db.query<{ user_version: number }>("PRAGMA user_version");
+  for (let version = user_version; version < migrations.length; version++) {
+    await db.transaction([
+      { sql: migrations[version] },
+      { sql: `PRAGMA user_version = ${version + 1}` },
+    ]);
+  }
+}

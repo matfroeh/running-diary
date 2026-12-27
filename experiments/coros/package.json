@@ -1,0 +1,14 @@
+{
+  "name": "coros-test",
+  "private": true,
+  "type": "module",
+  "description": "Tests the COROS connection: login, list runs, download and read one FIT file",
+  "scripts": {
+    "login": "node login.js",
+    "runs": "node runs.js",
+    "fit": "node fit.js"
+  },
+  "dependencies": {
+    "fit-file-parser": "^7.2.0"
+  }
+}

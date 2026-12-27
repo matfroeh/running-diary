@@ -1,0 +1,3 @@
+node_modules/
+# login tokens and downloaded runs
+.local/
