@@ -23,8 +23,8 @@ test("migrating twice changes nothing", async () => {
 });
 
 test("saves a run with its laps", async () => {
-  const { id, isNew } = await addRun(db, run);
-  expect(isNew).toBe(true);
+  const { id, result } = await addRun(db, run);
+  expect(result).toBe("added");
   expect(await getRun(db, id)).toMatchObject({ distance: 10000.5, heartRate: 150, title: "", countsInStats: 1 });
   expect(await listLaps(db, id)).toEqual(run.laps);
 });
@@ -32,13 +32,13 @@ test("saves a run with its laps", async () => {
 test("importing a run again keeps the notes", async () => {
   const { id } = await addRun(db, run);
   await updateRun(db, id, { title: "Long", notes: "Good legs", workoutTypeId: "long", effort: 6 });
-  expect(await addRun(db, { ...run, source: "gpx", startedAt: "2026-03-02T10:00:04Z" })).toEqual({ id, isNew: false });
+  expect(await addRun(db, { ...run, source: "gpx", startedAt: "2026-03-02T10:00:04Z" })).toEqual({ id, result: "known" });
   expect(await getRun(db, id)).toMatchObject({ title: "Long", notes: "Good legs", workoutType: "Long Run", effort: 6 });
 });
 
 test("two runs on one day are both kept", async () => {
   await addRun(db, run);
-  expect((await addRun(db, { ...run, startedAt: "2026-03-02T17:00:00Z" })).isNew).toBe(true);
+  expect((await addRun(db, { ...run, startedAt: "2026-03-02T17:00:00Z" })).result).toBe("added");
 });
 
 test("lists only the runs of the given days", async () => {
@@ -58,4 +58,13 @@ test("an invalid lap leaves nothing behind", async () => {
   const laps = [{ distance: null as never, duration: 1, heartRate: null }];
   await expect(addRun(db, { ...run, laps })).rejects.toThrow();
   expect(await listRuns(db, "2026-03-02", "2026-03-02")).toHaveLength(0);
+});
+
+test("a FIT file adds laps to a run without laps and keeps the rest", async () => {
+  const { id } = await addRun(db, { ...run, source: "gpx", distance: 9990, laps: [], cadence: null });
+  await updateRun(db, id, { title: "Long", notes: "Good legs", workoutTypeId: null, effort: null });
+  expect(await addRun(db, run)).toEqual({ id, result: "completed" });
+  expect(await getRun(db, id)).toMatchObject({ title: "Long", notes: "Good legs", distance: 9990, cadence: 180 });
+  expect(await listLaps(db, id)).toEqual(run.laps);
+  expect(await addRun(db, run)).toEqual({ id, result: "known" });
 });

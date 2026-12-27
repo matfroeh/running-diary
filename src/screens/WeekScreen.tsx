@@ -36,26 +36,31 @@ export function WeekScreen() {
   const handleFiles = async ({ target }: ChangeEvent<HTMLInputElement>) => {
     const files = [...(target.files ?? [])];
     const problems: string[] = [];
-    let added = 0;
-    let known = 0;
+    const count = { added: 0, completed: 0, known: 0 };
     let last: { id: string; day: string } | undefined;
 
     setMessage("Importing…");
     for (const file of files) {
       try {
         const run = await importFile(await file.arrayBuffer());
-        const { id, isNew } = await addRun(db, run);
+        const { id, result } = await addRun(db, run);
         last = { id, day: run.localDate };
-        isNew ? added++ : known++;
+        count[result]++;
       } catch (error) {
         problems.push(`${file.name}: ${error instanceof Error ? error.message : error}`);
       }
     }
     target.value = ""; // allows to choose the same file again
 
-    if (files.length === 1 && added === 1) return navigate(`/run/${last!.id}`);
+    if (files.length === 1 && count.added + count.completed === 1) return navigate(`/run/${last!.id}`);
     if (last) navigate(`/week/${mondayOf(last.day)}`, { replace: true });
-    setMessage([`${added} added`, known && `${known} already there`, ...problems].filter(Boolean).join("\n"));
+    const lines = [
+      `${count.added} added`,
+      count.completed && `${count.completed} completed with intervals`,
+      count.known && `${count.known} already there`,
+      ...problems,
+    ];
+    setMessage(lines.filter(Boolean).join("\n"));
     reload();
   };
 
@@ -112,7 +117,7 @@ export function WeekScreen() {
 function RunCard({ run }: { run: Run }) {
   const [isOpen, setIsOpen] = useState(false);
   const details = [
-    `${formatPace(run.distance, run.duration)} /km`,
+    run.distance > 0 && `${formatPace(run.distance, run.duration)} /km`,
     run.heartRate && `HR ${run.heartRate}`,
     run.title && run.workoutType, // without a title, the type is the heading
   ];
@@ -121,7 +126,7 @@ function RunCard({ run }: { run: Run }) {
       <Link to={`/run/${run.id}`}>
         <span className="weekday">{formatDay(run.localDate, { weekday: "short" })}</span>
         <strong>{run.title || run.workoutType || "Run"}</strong>
-        <strong className="distance">{formatKm(run.distance)} km</strong>
+        <strong>{run.distance > 0 && `${formatKm(run.distance)} km`}</strong>
         <span className="details">{details.filter(Boolean).join(" · ")}</span>
       </Link>
       {run.notes && (

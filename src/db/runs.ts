@@ -48,13 +48,36 @@ export const listLaps = (db: Database, runId: string) =>
 export const listWorkoutTypes = (db: Database) =>
   db.query<WorkoutType>("SELECT id, name FROM workout_types ORDER BY position");
 
-/** Saves an imported run, unless it is already there. Existing runs and their notes are never changed. */
-export async function addRun(db: Database, run: ImportedRun) {
+const insertLaps = (runId: string, laps: Lap[]) =>
+  laps.map((lap, position) => ({
+    sql: "INSERT INTO laps (run_id, position, distance, duration, heart_rate) VALUES (?, ?, ?, ?, ?)",
+    params: [runId, position, lap.distance, lap.duration, lap.heartRate],
+  }));
+
+/**
+ * Saves an imported run, unless it is already there. An existing run without laps gets the laps of the
+ * file. Everything else about it stays as it is, especially the notes.
+ */
+export async function addRun(
+  db: Database,
+  run: ImportedRun,
+): Promise<{ id: string; result: "added" | "completed" | "known" }> {
   const [existing] = await db.query<{ id: string }>(
     "SELECT id FROM runs WHERE abs(unixepoch(started_at) - unixepoch(?)) <= ?",
     [run.startedAt, SAME_RUN_SECONDS],
   );
-  if (existing) return { id: existing.id, isNew: false };
+  if (existing) {
+    const { id } = existing;
+    if (!run.laps.length || (await listLaps(db, id)).length) return { id, result: "known" };
+    await db.transaction([
+      {
+        sql: "UPDATE runs SET cadence = coalesce(cadence, ?), ascent = coalesce(ascent, ?), updated_at = ? WHERE id = ?",
+        params: [run.cadence, run.ascent, new Date().toISOString(), id],
+      },
+      ...insertLaps(id, run.laps),
+    ]);
+    return { id, result: "completed" };
+  }
 
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
@@ -68,12 +91,9 @@ export async function addRun(db: Database, run: ImportedRun) {
         run.totalTime, run.heartRate, run.cadence, run.ascent, run.source,
       ],
     },
-    ...run.laps.map((lap, position) => ({
-      sql: "INSERT INTO laps (run_id, position, distance, duration, heart_rate) VALUES (?, ?, ?, ?, ?)",
-      params: [id, position, lap.distance, lap.duration, lap.heartRate],
-    })),
+    ...insertLaps(id, run.laps),
   ]);
-  return { id, isNew: true };
+  return { id, result: "added" };
 }
 
 export const updateRun = (db: Database, id: string, edit: RunEdit) =>

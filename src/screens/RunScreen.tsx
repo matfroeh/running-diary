@@ -19,13 +19,13 @@ export function RunScreen() {
   const intervals = getIntervals(laps);
   const stops = laps.length - intervals.length;
   const facts = [
-    ["Distance", `${formatKm(run.distance, 2)} km`],
-    ["Time", formatTime(run.duration)],
-    ["Pace", `${formatPace(run.distance, run.duration)} /km`],
+    ["Distance", run.distance > 0 && `${formatKm(run.distance, 2)} km`],
+    ["Time", run.duration > 0 && formatTime(run.duration)],
+    ["Pace", run.distance > 0 && run.duration > 0 && `${formatPace(run.distance, run.duration)} /km`],
     ["Heart rate", run.heartRate],
     ["Cadence", run.cadence],
     ["Ascent", run.ascent !== null && `${Math.round(run.ascent)} m`],
-    ["With breaks", formatTime(run.totalTime)],
+    ["With breaks", run.totalTime > run.duration && formatTime(run.totalTime)],
     ["Effort", run.effort && `${run.effort} / 10`],
   ].filter(([, value]) => value);
 
@@ -41,14 +41,14 @@ export function RunScreen() {
         {run.title && run.workoutType && ` · ${run.workoutType}`}
       </p>
 
-      <dl>
+      {facts.length > 0 && <dl>
         {facts.map(([name, value]) => (
           <div key={name as string}>
             <dt>{name}</dt>
             <dd>{value}</dd>
           </div>
         ))}
-      </dl>
+      </dl>}
 
       {run.notes && <p className="notes">{run.notes}</p>}
 

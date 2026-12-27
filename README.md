@@ -27,12 +27,13 @@ You need Node.js 24, Rust with the Android targets, Java 21 and the Android SDK 
 | `src/db/` | All queries, and the tables in `migrations/` |
 | `src-tauri/src/db.rs` | Passes queries on to the SQLite file |
 | `src-tauri/src/backup.rs` | Saves and restores the database as one file |
+| `tools/` | Converts the database of the old webapp into a backup file: `npm run convert -- <old.db> <new file>` |
 | `test/` | Tests for `src/lib` and `src/db` |
 | `experiments/coros/` | Test of the COROS login and download |
 
 - Runs are a flat list with a date. Weeks are only calculated for display.
 - Screens always read from the database. There is no second copy of the data in the app.
 - Units: metres, seconds, UTC for points in time, `YYYY-MM-DD` for calendar days.
-- Every import ends in `importFile()` and `addRun()`. A run that starts within a minute of an existing one is skipped, so notes are never overwritten.
+- Every import ends in `importFile()` and `addRun()`. A run that starts within a minute of an existing one is not added again. A FIT file only adds missing laps to it, so notes are never overwritten.
 - To change the tables, add a new file to `src/db/migrations/` and to the list in `database.ts`.
 - A backup is a normal SQLite file. Restoring checks it first and then replaces everything in one step. Backups from older versions of the app are brought up to date, newer ones are refused.
