@@ -84,6 +84,21 @@ test("reads a GPX file and leaves out the pause", async () => {
   expect(run.distance).toBeCloseTo(4.45, 1);
 });
 
+test.each([
+  "<a:TrackPointExtension><a:hr>150</a:hr></a:TrackPointExtension>",
+  "<b:hr>150</b:hr>",
+  "<hr>150</hr>",
+  "<heartrate>150</heartrate>",
+  "<a:heart_rate>150</a:heart_rate>",
+])("finds the heart rate of different brands: %s", async (heartRate) => {
+  const point = (second: number) =>
+    `<trkpt lat="48" lon="11"><time>2026-03-02T10:00:0${second}Z</time><extensions>${heartRate}</extensions></trkpt>`;
+  const run = await importFile(bytes(
+    `<gpx xmlns="http://www.topografix.com/GPX/1/1" xmlns:a="urn:a" xmlns:b="urn:b"><trk><trkseg>${point(0)}${point(1)}</trkseg></trk></gpx>`,
+  ));
+  expect(run.heartRate).toBe(150);
+});
+
 test("rejects other files", async () => {
   await expect(importFile(bytes("hello"))).rejects.toThrow("not a FIT or GPX");
   await expect(importFile(bytes("<gpx></gpx>"))).rejects.toThrow("no recorded run");

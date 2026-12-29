@@ -4,6 +4,8 @@ import type { ImportedRun } from "./importFile";
 // A longer gap between two points means that the watch was stopped
 const PAUSE_SECONDS = 10;
 const EARTH_RADIUS = 6371000;
+// GPX has no official field for the heart rate. Most brands use "hr", with different prefixes
+const HEART_RATE_TAGS = ["hr", "heartrate", "heart_rate"];
 
 type Point = { time: number; lat: number; lon: number; heartRate: number; cadence: number };
 
@@ -30,7 +32,7 @@ export function readGpx(xml: string): ImportedRun {
         time: Date.parse(text("time")) / 1000,
         lat: Number(point.getAttribute("lat")),
         lon: Number(point.getAttribute("lon")),
-        heartRate: Number(text("hr")),
+        heartRate: Number(HEART_RATE_TAGS.map(text).find(Boolean) ?? 0),
         cadence: Number(text("cad")),
       };
     })
