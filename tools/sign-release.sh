@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Signs the release APK. Creates the signing key the first time. keytool and apksigner ask for the password,
-# it is not stored anywhere.
+# it is not stored anywhere. The release workflow passes it as SIGNING_PASSWORD instead.
 # Android only accepts updates signed with the same key, so keep the key file and its password safe.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -21,6 +21,7 @@ if [ ! -f "$key" ]; then
   echo "Now sign the app with the same password."
 fi
 
-"$apksigner" sign --ks "$key" --ks-key-alias running-diary --out "$signed" "$unsigned"
+"$apksigner" sign --ks "$key" --ks-key-alias running-diary \
+  ${SIGNING_PASSWORD:+--ks-pass env:SIGNING_PASSWORD} --out "$signed" "$unsigned"
 "$apksigner" verify "$signed"
 echo "Signed: $signed"
