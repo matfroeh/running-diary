@@ -33,6 +33,20 @@ adb install -r running-diary.apk
 
 Android only accepts updates signed with the same key, so keep `~/.android/running-diary.jks` and its password safe. Debug and release versions have different keys: to switch, save a backup, uninstall the app, install the other version and restore the backup.
 
+### Publishing a version
+
+GitHub Actions runs the tests for every pull request and every change on `main` (`.github/workflows/test.yml`). A version tag on `main` also builds and signs the app and publishes it under [Releases](https://github.com/matfroeh/running-diary/releases) (`release.yml`):
+
+1. Set the new version in `src-tauri/tauri.conf.json` (the one Android uses), `package.json` and `src-tauri/Cargo.toml`, and merge it into `main`.
+2. `git switch main && git pull && git tag v1.0.1 && git push origin v1.0.1`
+
+This needs two secrets in the repository under Settings → Secrets and variables → Actions:
+
+- `SIGNING_KEY_BASE64`: output of `base64 -w0 ~/.android/running-diary.jks` (macOS: `base64 -i ~/.android/running-diary.jks`)
+- `SIGNING_PASSWORD`: the password of the key
+
+### Requirements
+
 You need Node.js 24, Rust with the Android targets, Java 21 and the Android SDK with NDK, see the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
 
 ## How it is built
