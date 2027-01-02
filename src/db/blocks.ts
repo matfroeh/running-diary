@@ -1,8 +1,8 @@
 import type { Database } from "./database";
 
-export type TrainingBlock = { id: string; title: string; startDate: string; endDate: string };
+export type TrainingBlock = { id: string; title: string; goal: string; startDate: string; endDate: string };
 
-const SELECT_BLOCK = "SELECT id, title, start_date AS startDate, end_date AS endDate FROM training_blocks";
+const SELECT_BLOCK = "SELECT id, title, goal, start_date AS startDate, end_date AS endDate FROM training_blocks";
 
 /** Newest first. */
 export const listBlocks = (db: Database) => db.query<TrainingBlock>(`${SELECT_BLOCK} ORDER BY start_date DESC`);
@@ -21,15 +21,15 @@ export async function saveBlock(db: Database, id: string | null, block: Omit<Tra
   const before = id ? await getBlock(db, id) : undefined;
   const blockId = id ?? crypto.randomUUID();
   const now = new Date().toISOString();
-  const { title, startDate, endDate } = block;
+  const { title, goal, startDate, endDate } = block;
   const save = before
     ? {
-        sql: "UPDATE training_blocks SET title = ?, start_date = ?, end_date = ?, updated_at = ? WHERE id = ?",
-        params: [title, startDate, endDate, now, blockId],
+        sql: "UPDATE training_blocks SET title = ?, goal = ?, start_date = ?, end_date = ?, updated_at = ? WHERE id = ?",
+        params: [title, goal, startDate, endDate, now, blockId],
       }
     : {
-        sql: "INSERT INTO training_blocks (title, start_date, end_date, updated_at, id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        params: [title, startDate, endDate, now, blockId, now],
+        sql: "INSERT INTO training_blocks (title, goal, start_date, end_date, updated_at, id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        params: [title, goal, startDate, endDate, now, blockId, now],
       };
   const haveDatesChanged = before?.startDate !== startDate || before?.endDate !== endDate;
   await db.transaction([

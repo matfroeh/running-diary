@@ -1,5 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import { migrate, type Database } from "../src/db/database";
+import runsTables from "../src/db/migrations/001_runs.sql?raw";
+import blocksAndEquipment from "../src/db/migrations/002_blocks_and_equipment.sql?raw";
 import equipmentOfOldRuns from "../src/db/migrations/003_equipment_of_old_runs.sql?raw";
 import { deleteBlock, findBlock, getBlock, listBlocks, saveBlock } from "../src/db/blocks";
 import { deleteEquipment, getEquipment, listEquipment, saveEquipment } from "../src/db/equipment";
@@ -88,10 +90,10 @@ test("a run entered by hand can be changed", async () => {
 test("runs follow the dates of their block", async () => {
   const early = await saveRun(db, null, { ...edit, localDate: "2026-03-02" });
   const late = await saveRun(db, null, { ...edit, localDate: "2026-03-20" });
-  const id = await saveBlock(db, null, { title: "Spring", startDate: "2026-03-01", endDate: "2026-03-10" });
+  const id = await saveBlock(db, null, { title: "Spring", goal: "", startDate: "2026-03-01", endDate: "2026-03-10" });
   const ids = async () => (await listRunsOfBlock(db, id)).map((r) => r.id);
   expect(await ids()).toEqual([early]);
-  await saveBlock(db, id, { title: "Spring", startDate: "2026-03-10", endDate: "2026-03-31" });
+  await saveBlock(db, id, { title: "Spring", goal: "", startDate: "2026-03-10", endDate: "2026-03-31" });
   expect(await ids()).toEqual([late]);
 
   const imported = await addRun(db, { ...run, localDate: "2026-03-15" });
@@ -99,7 +101,7 @@ test("runs follow the dates of their block", async () => {
 
   // Taken out by hand: renaming the block does not add it again
   await saveRun(db, late, { ...edit, localDate: "2026-03-20", trainingBlockId: null });
-  await saveBlock(db, id, { title: "Renamed", startDate: "2026-03-10", endDate: "2026-03-31" });
+  await saveBlock(db, id, { title: "Renamed", goal: "", startDate: "2026-03-10", endDate: "2026-03-31" });
   expect(await ids()).toEqual([imported.id]);
 
   await deleteBlock(db, id);
@@ -107,10 +109,23 @@ test("runs follow the dates of their block", async () => {
   expect((await getRun(db, imported.id))!.trainingBlockId).toBeNull();
 });
 
+test("blocks from before the goal existed get an empty one", async () => {
+  const old = testDatabase();
+  await old.transaction([{ sql: runsTables }, { sql: blocksAndEquipment }, { sql: "PRAGMA user_version = 3" }]);
+  await old.transaction([
+    { sql: "INSERT INTO training_blocks (id, created_at, updated_at, title, start_date, end_date) VALUES ('a', '', '', 'Old', '2026-01-01', '2026-02-01')" },
+  ]);
+  await migrate(old);
+  const block = { title: "Old", goal: "", startDate: "2026-01-01", endDate: "2026-02-01" };
+  expect(await getBlock(old, "a")).toEqual({ id: "a", ...block });
+  await saveBlock(old, "a", { ...block, goal: "Faster" });
+  expect((await getBlock(old, "a"))!.goal).toBe("Faster");
+});
+
 test("a new block does not take runs from another block", async () => {
-  await saveBlock(db, null, { title: "A", startDate: "2026-03-01", endDate: "2026-03-31" });
+  await saveBlock(db, null, { title: "A", goal: "", startDate: "2026-03-01", endDate: "2026-03-31" });
   await addRun(db, { ...run, localDate: "2026-03-30" });
-  const b = await saveBlock(db, null, { title: "B", startDate: "2026-03-30", endDate: "2026-04-30" });
+  const b = await saveBlock(db, null, { title: "B", goal: "", startDate: "2026-03-30", endDate: "2026-04-30" });
   expect(await listRunsOfBlock(db, b)).toHaveLength(0);
   expect(findBlock(await listBlocks(db), "2026-03-30")!.title).toBe("B");
   expect(findBlock(await listBlocks(db), "2026-05-01")).toBeUndefined();

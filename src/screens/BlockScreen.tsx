@@ -5,6 +5,7 @@ import { RunCard } from "../components/RunCard";
 import { StatsGrid } from "../components/StatsGrid";
 import { getBlock } from "../db/blocks";
 import { tauriDatabase as db } from "../db/database";
+import { canShare, saveBlockFile, shareBlockFile } from "../db/exportBlock";
 import { listRunsOfBlock, type Run } from "../db/runs";
 import { addDays, formatDay, formatPeriod, mondayOf, today } from "../lib/dates";
 import { formatKm } from "../lib/format";
@@ -33,13 +34,50 @@ export function BlockScreen() {
         <button onClick={() => navigate(`/block/${id}/edit`)}>Edit</button>
       </Header>
       <p className="subtitle">{formatPeriod(block.startDate, block.endDate)}</p>
+      {block.goal && <p className="goal">{block.goal}</p>}
       <StatsGrid stats={getStats(runs, block.startDate, block.endDate, today())} />
+      <Export blockId={id} />
       <div className="switch">
         <button aria-pressed={!showsNotes} onClick={() => setSearch({}, { replace: true })}>Weeks</button>
         <button aria-pressed={showsNotes} onClick={() => setSearch({ view: "notes" }, { replace: true })}>Notes</button>
       </div>
       {showsNotes ? <Notes runs={runs} /> : <Weeks runs={runs} from={block.startDate} to={block.endDate} />}
     </main>
+  );
+}
+
+/** Creates a file about the block that an AI can read. */
+function Export({ blockId }: { blockId: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const run = async (action: () => Promise<string>) => {
+    setIsOpen(false);
+    setMessage("");
+    try {
+      setMessage(await action());
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error));
+    }
+  };
+  const save = () => run(async () => ((await saveBlockFile(blockId)) ? "File saved" : ""));
+  const share = () => run(async () => (await shareBlockFile(blockId), ""));
+
+  return (
+    <>
+      <button className="export" onClick={() => setIsOpen(true)}>Export for AI</button>
+      {message && <p className="message">{message}</p>}
+      {isOpen && (
+        <div className="menu" onClick={() => setIsOpen(false)}>
+          <div onClick={(event) => event.stopPropagation()}>
+            <p className="hint">Creates a text file with the goal, all runs and their notes.</p>
+            {canShare && <button onClick={share}>Share</button>}
+            <button onClick={save}>Save as file</button>
+            <button onClick={() => setIsOpen(false)}>Cancel</button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

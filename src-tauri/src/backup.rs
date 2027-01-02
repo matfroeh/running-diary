@@ -2,7 +2,6 @@
 
 use std::{
     fs,
-    io::Write,
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -11,9 +10,12 @@ use rusqlite::{backup::Backup, Connection, OpenFlags};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
-use tauri_plugin_fs::{FsExt, OpenOptions};
+use tauri_plugin_fs::FsExt;
 
-use crate::db::Db;
+use crate::{
+    db::Db,
+    files::{choose_target, write_file},
+};
 
 type Result<T> = std::result::Result<T, String>;
 
@@ -30,23 +32,14 @@ pub struct Contents {
 /// Asks where to save the backup. Returns false if the user cancels.
 #[tauri::command(async)]
 pub fn backup_save(app: AppHandle, db: State<Db>, file_name: String) -> Result<bool> {
-    // Android needs exactly one type here: without one, the plugin sends an empty list, which matches no storage
-    // location, and the user cannot leave the folder "Downloads"
-    let file_type = if cfg!(target_os = "android") { "application/octet-stream" } else { "db" };
-    let dialog = app.dialog().file().set_file_name(file_name).add_filter("Backup", &[file_type]);
-    let Some(target) = dialog.blocking_save_file() else {
+    let Some(target) = choose_target(&app, &file_name, "Backup", "db") else {
         return Ok(false);
     };
     let copy = temporary_file(&app, "backup.db")?;
     export(&*db.lock()?, &copy)?;
     let content = fs::read(&copy).map_err(text)?;
     fs::remove_file(&copy).map_err(text)?;
-
-    // The plugin can also write to places that Android only gives access to through its file picker
-    let mut options = OpenOptions::new();
-    options.write(true).create(true).truncate(true);
-    let mut file = app.fs().open(target, options).map_err(text)?;
-    file.write_all(&content).and_then(|_| file.flush()).map_err(text)?;
+    write_file(&app, target, &content)?;
     Ok(true)
 }
 

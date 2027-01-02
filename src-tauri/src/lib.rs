@@ -1,6 +1,8 @@
 mod backup;
 mod coros;
 mod db;
+mod export;
+mod files;
 mod shared;
 
 use tauri::Manager;
@@ -11,6 +13,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(export::init())
         .manage(coros::Login::default())
         .setup(|app| {
             // Private app folder: /data/data/dev.runningdiary on Android, ~/.local/share/dev.runningdiary on Linux
@@ -30,6 +33,8 @@ pub fn run() {
             coros::coros_login_open,
             coros::coros_login_wait,
             coros::coros_login_cancel,
+            export::export_save,
+            export::export_share,
             shared::take_shared_files,
         ])
         .run(tauri::generate_context!())
