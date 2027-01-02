@@ -60,6 +60,18 @@ export const listLaps = (db: Database, runId: string) =>
     [runId],
   );
 
+/** The laps of all runs of a block, by the id of the run. Runs without laps are left out. */
+export async function listLapsOfBlock(db: Database, blockId: string) {
+  const rows = await db.query<Lap & { runId: string }>(
+    `SELECT run_id AS runId, laps.distance, laps.duration, laps.heart_rate AS heartRate
+     FROM laps JOIN runs ON runs.id = run_id WHERE training_block_id = ? ORDER BY run_id, position`,
+    [blockId],
+  );
+  const laps = new Map<string, Lap[]>();
+  for (const { runId, ...lap } of rows) laps.set(runId, [...(laps.get(runId) ?? []), lap]);
+  return laps;
+}
+
 const BLOCK_OF_DAY =
   "(SELECT id FROM training_blocks WHERE ? BETWEEN start_date AND end_date ORDER BY start_date DESC LIMIT 1)";
 

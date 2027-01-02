@@ -4,7 +4,7 @@ A running diary with a database that stays on your device. Built with [Tauri 2](
 
 - **Week:** all runs with the first line of their notes, tap to read the rest
 - **Run:** totals and the intervals recorded by the watch, without breaks
-- **Blocks:** training blocks with a bar per week, or all their notes in one list
+- **Blocks:** training blocks with a bar per week, or all their notes in one list. Each can have a goal, and can be exported as a Markdown file for an AI to analyse
 - **Overview:** totals, averages and a chart for any period or block
 - **Adding runs:** from COROS, by sharing a file with the app, by choosing FIT or GPX files, or by hand
 - **More:** equipment, your own workout types, backup and restore
@@ -62,6 +62,7 @@ You need Node.js 24, Rust with the Android targets, Java 21 and the Android SDK 
 | `src-tauri/src/coros.rs` | Requests to COROS and the way back from its login page |
 | `src-tauri/src/shared.rs` | Files shared by other apps, received in `MainActivity.kt` |
 | `src-tauri/src/backup.rs` | Saves and restores the database as one file |
+| `src-tauri/src/export.rs` | Saves the export of a block, or shares it through `SharePlugin.kt` |
 | `tools/` | Converts the database of the old webapp into a backup file: `npm run convert -- <old.db> <new file>` |
 | `test/` | Tests for `src/lib` and `src/db` |
 | `experiments/coros/` | Test of the COROS login and download |

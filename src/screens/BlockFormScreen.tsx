@@ -25,12 +25,13 @@ function BlockForm({ block }: { block?: TrainingBlock }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const title = String(form.get("title")).trim();
+    const goal = String(form.get("goal")).trim();
     const startDate = String(form.get("start"));
     const endDate = String(form.get("end"));
     if (!title) return setError("Please enter a title");
     if (!startDate || !endDate || startDate > endDate) return setError("The end must be after the start");
     try {
-      const id = await saveBlock(db, block?.id ?? null, { title, startDate, endDate });
+      const id = await saveBlock(db, block?.id ?? null, { title, goal, startDate, endDate });
       block ? navigate(-1) : navigate(`/block/${id}`, { replace: true });
     } catch (error) {
       setError(String(error));
@@ -56,6 +57,15 @@ function BlockForm({ block }: { block?: TrainingBlock }) {
         <label>
           Title
           <input name="title" defaultValue={block?.title} placeholder="e.g. Half marathon spring" autoComplete="off" />
+        </label>
+        <label>
+          Goal (optional)
+          <textarea
+            name="goal"
+            defaultValue={block?.goal}
+            rows={4}
+            placeholder="e.g. Half marathon under 1:35, two hard sessions per week"
+          />
         </label>
         <label>
           Start
